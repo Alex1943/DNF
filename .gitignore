@@ -1,0 +1,9 @@
+/dataset
+__pycache__
+.ipynb_checkpoints
+*.pth.tar
+*.pth
+/runs
+.vscode
+/wandb
+.idea
