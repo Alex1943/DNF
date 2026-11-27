@@ -171,7 +171,7 @@ def main(config):
                         (epoch // checkpoint_interval, checkpoint_count,
                          metric_summary['psnr'], metric_summary['ssim'],
                          metric_summary['mu_psnr'], metric_summary['mu_ssim']))
-        elif epoch % config['valid_per_epoch'] == 0 or (total_epochs - epoch) < 50:
+        elif not raw_task and (epoch % config['valid_per_epoch'] == 0 or (total_epochs - epoch) < 50):
             psnr, ssim, loss = validate(config, test_forward, model, loss_list, valid_dataloader, epoch, writer)
             max_psnr = max(max_psnr, psnr)
             max_ssim = max(max_ssim, ssim)
