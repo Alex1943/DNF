@@ -14,9 +14,11 @@ class SingleStageNet(DNFBase):
                  block_size=1, 
                  layers=4, 
                  denoising_block='CID', 
-                 color_correction_block='MCC') -> None:
+                 color_correction_block='MCC',
+                 raw_output=False) -> None:
         super().__init__(f_number, block_size=block_size, layers=layers, 
-                         denoising_block=denoising_block, color_correction_block=color_correction_block)
+                         denoising_block=denoising_block, color_correction_block=color_correction_block,
+                         raw_output=raw_output)
     
     def _pass_features_to_color_decoder(self, x, f_short_cut, encoder_features):
         return x, None, encoder_features

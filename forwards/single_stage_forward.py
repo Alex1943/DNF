@@ -1,5 +1,4 @@
 from utils.registry import FORWARD_REGISTRY
-from fvcore.nn import FlopCountAnalysis, flop_count_table
 
 
 @FORWARD_REGISTRY.register()

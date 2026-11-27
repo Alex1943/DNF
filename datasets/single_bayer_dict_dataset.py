@@ -3,7 +3,6 @@
 import os
 
 import numpy as np
-import rawpy
 import torch
 from torch.utils import data
 from glob import glob
@@ -63,6 +62,7 @@ class BaseDictSet(data.Dataset):
 
         img_file = info['img']
         if not self.load_npy:
+            import rawpy
             start = time.time()
             raw = rawpy.imread(os.path.join(self.data_path, img_file))
             self.raw_short_read_time.update(time.time() - start)

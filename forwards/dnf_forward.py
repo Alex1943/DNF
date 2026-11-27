@@ -1,5 +1,4 @@
 from utils.registry import FORWARD_REGISTRY
-from fvcore.nn import FlopCountAnalysis, flop_count_table
 
 
 @FORWARD_REGISTRY.register(suffix='DNF')
@@ -45,6 +44,7 @@ def inference(config, model, data):
 
 @FORWARD_REGISTRY.register()
 def DNF_profile(config, model, data, logger):
+    from fvcore.nn import FlopCountAnalysis, flop_count_table
     x = data['noisy_raw'].cuda()
     flops = FlopCountAnalysis(model, x)
     logger.info('Detaild FLOPs:\n' + flop_count_table(flops))

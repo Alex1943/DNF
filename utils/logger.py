@@ -9,7 +9,11 @@ import os
 import sys
 import logging
 import functools
-from termcolor import colored
+try:
+    from termcolor import colored
+except ImportError:
+    def colored(text, *args, **kwargs):
+        return text
 
 logger = None
 

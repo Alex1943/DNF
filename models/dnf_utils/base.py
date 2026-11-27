@@ -14,7 +14,8 @@ class DNFBase(nn.Module):
                 block_size=1,
                 layers=4,
                 denoising_block='CID',
-                color_correction_block='MCC'
+                color_correction_block='MCC',
+                raw_output=False,
                 ) -> None:
         super().__init__()
         def get_class(class_or_class_str):
@@ -32,8 +33,10 @@ class DNFBase(nn.Module):
 
         head = [2 ** layer for layer in range(layers)]
         self.block_size = block_size
-        inchannel = 3 if block_size == 1 else block_size * block_size
-        outchannel = 3 * block_size * block_size
+        self.raw_output = raw_output
+        inchannel = 4 if raw_output else (3 if block_size == 1 else block_size * block_size)
+        outchannel = 4 if raw_output else 3 * block_size * block_size
+        self.output_scale = 1 if raw_output else block_size
 
         self.feature_conv_0 = nn.Conv2d(inchannel, f_number, 5, 1, 2, bias=True, padding_mode=self.padding_mode)
         self.feature_conv_1 = nn.Conv2d(f_number, f_number, 5, 1, 2, bias=True, padding_mode=self.padding_mode)
@@ -80,7 +83,7 @@ class DNFBase(nn.Module):
         self.conv_fuse_0 = nn.Conv2d(f_number, f_number, 3, 1, 1, bias=True, padding_mode=self.padding_mode)
         self.conv_fuse_1 = nn.Conv2d(f_number, outchannel, 1, 1, 0, bias=True)
 
-        if block_size > 1:
+        if block_size > 1 and not raw_output:
             self.pixel_shuffle = nn.PixelShuffle(block_size)
         else:
             self.pixel_shuffle = nn.Identity()
@@ -114,7 +117,8 @@ class DNFBase(nn.Module):
         
     def _check_and_crop(self, x, res1):
         left, right, top, bottom = self.crop_indices
-        x = x[:, :, top*self.block_size:bottom*self.block_size, left*self.block_size:right*self.block_size]
+        x = x[:, :, top*self.output_scale:bottom*self.output_scale,
+              left*self.output_scale:right*self.output_scale]
         res1 = res1[:, :, top:bottom, left:right] if res1 is not None else None
         return x, res1
 
@@ -149,5 +153,7 @@ class DNFBase(nn.Module):
         x = self.act(self.conv_fuse_0(x))
         x = self.conv_fuse_1(x)
         x = self.pixel_shuffle(x)
-        rgb, raw = self._check_and_crop(x, res1)
-        return rgb, raw
+        output, raw_aux = self._check_and_crop(x, res1)
+        if self.raw_output:
+            return None, output
+        return output, raw_aux

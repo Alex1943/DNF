@@ -3,7 +3,6 @@
 import os
 
 import numpy as np
-import rawpy
 import torch
 from torch.utils import data
 import time
@@ -100,6 +99,7 @@ class BaseDictSet(data.Dataset):
 
         img_file = info['img']
         if not self.load_npy:
+            import rawpy
             start = time.time()
             raw = rawpy.imread(os.path.join(self.data_path, img_file))
             self.raw_short_read_time.update(time.time() - start)
@@ -120,6 +120,7 @@ class BaseDictSet(data.Dataset):
             self.npy_long_read_time.update(time.time() - start)
         else:
             start = time.time()
+            import rawpy
             lbl_raw = rawpy.imread(os.path.join(self.data_path, lbl_file))
             clean_rgb = lbl_raw.postprocess(use_camera_wb=True, half_size=False, no_auto_bright=True, output_bps=16)
             clean_rgb = clean_rgb.transpose(2, 0, 1)
@@ -128,6 +129,7 @@ class BaseDictSet(data.Dataset):
 
         start = time.time()
         if not self.load_npy:
+            import rawpy
             lbl_raw = rawpy.imread(os.path.join(self.data_path, lbl_file))
             if self.patch_size is None:
                 clean_raw = self._pack_raw(lbl_raw)

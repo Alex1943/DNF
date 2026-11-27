@@ -1,0 +1,91 @@
+name: DNF-RAW-v1.0
+experiment_note: "DNF原始单阶段网络的单帧RAW对照适配：保持CID/MCC与多尺度主体不变，仅将输出头改为packed RAW四通道并使用DatasetGen manifest的单帧输入/线性HDR GT；采用μ-law RAW L1（hdr_scale=16、mu=5000），测试集按manifest split=test并经DatasetGen正式ISP计算PSNR、SSIM、μ-PSNR、μ-SSIM。训练400 epoch、每50 epoch保存一个共8个checkpoint并在保存时测试；支持单卡或DataParallel双卡，作为独立DNF对比基线。"
+tag: single-frame
+output: experiments
+manual_seed: 3407
+testset_as_validset: true
+valid_per_epoch: 1
+print_per_iter: 100
+save_per_epoch: 1
+profile: null
+
+raw:
+  hdr_scale: 16.0
+  mu: 5000.0
+  datasetgen_root: "D:/work/pycharm_work/DatasetGen"
+  linux_datasetgen_root: "/mnt/0c2bda26-6d90-4191-a48d-8f7367e86893/students/lihaotian/raw-single/raw-data-gen"
+  demosaic: net
+  metric_max: 65535.0
+  metric_crop_border: 0
+
+data:
+  type: DatasetGenRAWSet
+  data_path: "D:/work/pycharm_work/DatasetGen/hdr_video_data/result_single_recipe"
+  linux_data_path: "/mnt/0c2bda26-6d90-4191-a48d-8f7367e86893/students/lihaotian/DataSet/raw_dege_1.3_gtAdjust"
+  manifest: manifest.csv
+  subsets: all
+  num_workers: 4
+  pin_memory: true
+  persistent_workers: true
+  process:
+    max_clip: null
+    min_clip: null
+  train:
+    batch_size: 4
+    batch_size_per_gpu: 4
+    patch_size: 128
+    max_samples: null
+  valid:
+    batch_size: 1
+    patch_size: null
+    max_samples: null
+  test:
+    batch_size: 1
+    patch_size: null
+    max_samples: null
+
+model:
+  type: SingleStageNet
+  raw_output: true
+  f_number: 32
+  block_size: 2
+  layers: 4
+  denoising_block: CID
+  color_correction_block: MCC
+
+loss:
+  classes: [L1Loss]
+  types: [L1]
+  which_gt: [raw]
+  which_stage: [raw]
+  weights: [1.0]
+
+train:
+  forward_type: raw_single_train_forward
+  base_lr: 0.0002
+  min_lr: 0.00002
+  clip_grad: 0.1
+  epochs: 400
+  early_stop: null
+  checkpoint_count: 8
+  lr_scheduler:
+    type: cosine
+    t_in_epochs: true
+  optimizer:
+    type: adamw
+    eps: 1.0e-8
+    betas: [0.9, 0.999]
+    momentum: 0.9
+  start_epoch: 0
+  warmup_epochs: 0
+  weight_decay: 0.0
+  auto_resume: false
+
+test:
+  forward_type: raw_single_test_forward
+  which_gt: raw
+  which_stage: raw
+  round: false
+  save_image: true
+  save_image_interval: 30
+  save_image_max: 30

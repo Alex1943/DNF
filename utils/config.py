@@ -170,7 +170,18 @@ def parse_options():
     parser.add_argument('--resume', type=str, default=None, help='Path to resume.')
     parser.add_argument('--pretrain', type=str, default=None, help='Path to the pretrained checkpoint path.')
     parser.add_argument('--test', action='store_true', default=False, help='Test mode')
-    parser.add_argument('--save-image', action='store_true', default=False, help='Save image during test or validation')
+    save_image_group = parser.add_mutually_exclusive_group()
+    save_image_group.add_argument('--save-image', dest='save_image', action='store_true')
+    save_image_group.add_argument('--no-save-image', dest='save_image', action='store_false')
+    parser.set_defaults(save_image=None)
+    parser.add_argument('--save-image-interval', type=int, default=None,
+                        help='For RAW testing, save one result every N test samples')
+    parser.add_argument('--save-image-max', type=int, default=None,
+                        help='Maximum RAW result images; 0 means unlimited')
+    parser.add_argument('--gpu-ids', type=str, default=None,
+                        help='Comma-separated CUDA device IDs, e.g. 0 or 0,1')
+    parser.add_argument('--checkpoint', type=str, default=None,
+                        help='Checkpoint used by RAW test mode')
     parser.add_argument(
         '--force-yml', nargs='+', default=None, help='Force to update yml files. Examples: train:ema_decay=0.999')
     args = parser.parse_args()
@@ -180,6 +191,12 @@ def parse_options():
     cfg = merge_from_base(cfg, args.cfg)
     set_default_config(cfg)
 
+    if args.gpu_ids is not None:
+        ids = [int(value.strip()) for value in args.gpu_ids.split(',') if value.strip()]
+        if not ids or len(set(ids)) != len(ids) or min(ids) < 0:
+            raise ValueError('--gpu-ids must contain unique non-negative CUDA IDs, e.g. 0 or 0,1')
+        cfg.setdefault('runtime', {})['gpu_ids'] = ids
+
     # random seed
     seed = cfg.get('manual_seed')
     if seed is None:
@@ -188,9 +205,10 @@ def parse_options():
     set_random_seed(seed)
     
     if args.test:
-        assert not args.auto_resume and \
-            (args.resume is not None or cfg['train'].get('resume') is not None) or \
-            (args.pretrain is not None or cfg['train'].get('pretrained') is not None)
+        assert (not args.auto_resume and
+                (args.resume is not None or cfg['train'].get('resume') is not None or
+                 args.pretrain is not None or args.checkpoint is not None or
+                 cfg['train'].get('pretrained') is not None))
         cfg['testset_as_validset'] = True
         cfg['eval_mode'] = True
     
@@ -204,9 +222,15 @@ def parse_options():
         
     if args.pretrain:
         cfg['train']['pretrained'] = args.pretrain
+    if args.checkpoint:
+        cfg['train']['pretrained'] = args.checkpoint
 
-    if args.save_image:
-        cfg['test']['save_image'] = True
+    if args.save_image is not None:
+        cfg['test']['save_image'] = args.save_image
+    if args.save_image_interval is not None:
+        cfg['test']['save_image_interval'] = max(0, args.save_image_interval)
+    if args.save_image_max is not None:
+        cfg['test']['save_image_max'] = max(0, args.save_image_max)
 
     # force to update yml options
     if args.force_yml is not None:
